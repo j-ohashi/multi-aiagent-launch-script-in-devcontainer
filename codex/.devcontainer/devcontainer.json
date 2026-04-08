@@ -1,12 +1,6 @@
 {
   "name": "Codex CLI Sandbox",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "args": {
-      "TZ": "${localEnv:TZ:Asia/Tokyo}",
-      "CODEX_VERSION": "latest"
-    }
-  },
+  "image": "${localEnv:DEVCONTAINER_IMAGE}",
   "runArgs": [
     "--cap-add=NET_ADMIN",
     "--cap-add=NET_RAW"

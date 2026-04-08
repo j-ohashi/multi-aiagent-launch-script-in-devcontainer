@@ -15,7 +15,12 @@ param(
 
     [Parameter(HelpMessage="共通 .devcontainer のパス（省略時はこのスクリプトと同じディレクトリ）")]
     [string]$DevcontainerConfig = ""
+
+    [Parameter(HelpMessage="イメージを強制的に再ビルドする")]
+    [switch]$Rebuild
 )
+
+$env:CODEX_SCRIPTS_DIR = "$PSScriptRoot" # このスクリプト自身のディレクトリ
 
 # --- 設定 ---
 # ProjectPath が省略された場合はカレントディレクトリを使用
@@ -42,10 +47,14 @@ if (-not (Test-Path $DevcontainerJson)) {
 
 # 絶対パスに正規化（ラベルマッチに使うため末尾スラッシュなし）
 $ProjectPath = (Resolve-Path $ProjectPath).Path.TrimEnd('\', '/')
-$BuildImageIdLabel = (Get-Item $ProjectPath).BaseName + "-codex"
+$ProjectName = (Get-Item $ProjectPath).BaseName
+$ImageName   = "$ProjectName`-codex-cli:latest"  # 例: project-a-codex-cli:latest
+$Env:DEVCONTAINER_IMAGE = $ImageName
+$BuildImageIdLabel = $ProjectName + "-codex"
 
 Write-Host "--- DevContainer 起動・接続スクリプト ---"
 Write-Host "プロジェクト  : $ProjectPath"
+Write-Host "buildイメージ名 : $ImageName"
 Write-Host "出力イメージID: $BuildImageIdLabel"
 Write-Host "Devcontainer  : $DevcontainerConfig"
 
@@ -82,6 +91,19 @@ if (-not (Test-Path $CodexDir)) {
 # --config: 共通の devcontainer.json を指定（スクリプト置き場に依存しない）
 Write-Host "`nDevContainer を起動しています..."
 try {
+    # イメージが存在しない場合、または -Rebuild 指定時にビルド
+    $imageExists = podman image exists $ImageName 2>$null; $?
+    if (-not $imageExists -or $Rebuild) {
+        Write-Host "イメージをビルドしています: $ImageName ..."
+        $TZ = if ($Env:TZ) { $Env:TZ } else { "Asia/Tokyo" }
+        podman build `
+            -t $ImageName `
+            -f "$DevcontainerConfig\Dockerfile" `
+            --build-arg "TZ=$TZ" `
+            --build-arg "CODEX_VERSION=latest" `
+            $DevcontainerConfig
+    }
+
     devcontainer up `
         --workspace-folder $ProjectPath `
         --config $DevcontainerJson `
@@ -112,7 +134,6 @@ Write-Host "コンテナ ID: $containerId"
 Write-Host "`nコンテナ内で Codex を起動します..."
 try {
     # codex 終了後も zsh セッションを維持（デバッグや追加作業のため）
-    podman exec -it $containerId zsh -c 'codex update'
     podman exec -it $containerId zsh -c 'codex; exec zsh'
     Write-Host "インタラクティブセッションが終了しました。"
 } catch {

@@ -94,10 +94,10 @@ claude-start -ProjectPath C:\workspace\project-b
 
 1. **Podman machine 起動** — `codingAgentVM` を起動する（起動済みの場合はスキップ）
 2. **デフォルトコネクション設定** — `codingAgentVM` をデフォルトに設定する
-3. **`.claude/` ディレクトリ確保** — プロジェクト内に `.claude/` がなければ作成する
-4. **DevContainer 起動** — `devcontainer up` でコンテナをビルド・起動する
+3. **Coding Agent 設定保存ディレクトリ確保** — プロジェクト内に `.claude/` や `.codex/` がなければ作成する
+4. **DevContainer 起動** — イメージが存在しない場合、または -Rebuild 指定された際は `podman build` でイメージをビルドし、 `devcontainer up` でコンテナを起動する
 5. **コンテナ ID 取得** — ラベルでコンテナを特定する
-6. **Claude Code 起動** — コンテナ内で `claude` を実行し、終了後も zsh セッションを維持する
+6. **Coding Agent 起動** — コンテナ内でCoding Agentを実行し、終了後も zsh セッションを維持する
 
 ---
 
@@ -151,7 +151,7 @@ Claude Code の設定・会話履歴・メモリがプロジェクトディレ�
 
 ### タイムゾーンの変更
 
-`devcontainer.json` の `build.args.TZ`、またはホスト側の環境変数 `TZ` で設定します。デフォルトは `Asia/Tokyo` です。
+起動スクリプト内の `podman build` 時のオプション `--build-arg`、またはホスト側の環境変数 `TZ` で設定します。デフォルトは `Asia/Tokyo` です。
 
 ### 許可ドメインの追加 (Claude Code)
 
@@ -188,8 +188,9 @@ podman inspect $(podman ps -q) --format "{{.Config.Labels}}"
 `imagelabel` が期待通りの値になっているか確認します。
 
 **イメージを作り直したい**
+起動スクリプトを `-Rebuild` オプション付きで実行します。
 
-コンテナとイメージを削除してから再実行します。
+または、コンテナとイメージを削除してから再実行します。
 
 ```powershell
 podman rm -f $(podman ps -aq)

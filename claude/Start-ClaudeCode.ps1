@@ -15,7 +15,12 @@ param(
 
     [Parameter(HelpMessage="共通 .devcontainer のパス（省略時はこのスクリプトと同じディレクトリ）")]
     [string]$DevcontainerConfig = ""
+
+    [Parameter(HelpMessage="イメージを強制的に再ビルドする")]
+    [switch]$Rebuild
 )
+
+$env:CLAUDE_SCRIPTS_DIR = "$PSScriptRoot" # このスクリプト自身のディレクトリ
 
 # --- 設定 ---
 # ProjectPath が省略された場合はカレントディレクトリを使用
@@ -42,12 +47,16 @@ if (-not (Test-Path $DevcontainerJson)) {
 
 # 絶対パスに正規化（ラベルマッチに使うため末尾スラッシュなし）
 $ProjectPath = (Resolve-Path $ProjectPath).Path.TrimEnd('\', '/')
-$BuildImageIdLabel = (Get-Item $ProjectPath).BaseName + "-claude"
+$ProjectName = (Get-Item $ProjectPath).BaseName
+$ImageName   = "$ProjectName`-claude-code:latest"  # 例: project-a-claude-code:latest
+$Env:DEVCONTAINER_IMAGE = $ImageName
+$BuildImageIdLabel = $ProjectName + "-claude"
 
 Write-Host "--- DevContainer 起動・接続スクリプト ---"
-Write-Host "プロジェクト  : $ProjectPath"
-Write-Host "出力イメージID: $BuildImageIdLabel"
-Write-Host "Devcontainer  : $DevcontainerConfig"
+Write-Host "プロジェクト    : $ProjectPath"
+Write-Host "buildイメージ名 : $ImageName"
+Write-Host "出力イメージID  : $BuildImageIdLabel"
+Write-Host "Devcontainer    : $DevcontainerConfig"
 
 # --- Step 1: Podman machine の起動 ---
 Write-Host "`nPodman machine 'codingAgentVM' を起動しています..."
@@ -82,6 +91,19 @@ if (-not (Test-Path $ClaudeDir)) {
 # --config: 共通の devcontainer.json を指定（スクリプト置き場に依存しない）
 Write-Host "`nDevContainer を起動しています..."
 try {
+    # イメージが存在しない場合、または -Rebuild 指定時にビルド
+    $imageExists = podman image exists $ImageName 2>$null; $?
+    if (-not $imageExists -or $Rebuild) {
+        Write-Host "イメージをビルドしています: $ImageName ..."
+        $TZ = if ($Env:TZ) { $Env:TZ } else { "Asia/Tokyo" }
+        podman build `
+            -t $ImageName `
+            -f "$DevcontainerConfig\Dockerfile" `
+            --build-arg "TZ=$TZ" `
+            --build-arg "CLAUDE_CODE_VERSION=latest" `
+            $DevcontainerConfig
+    }
+
     devcontainer up `
         --workspace-folder $ProjectPath `
         --config $DevcontainerJson `
