@@ -36,7 +36,9 @@
     // bashhistory は localWorkspaceFolder ベースで分離し、プロジェクト間で混ざらないようにする
     "source=claude-code-history-${devcontainerId},target=/commandhistory,type=volume",
     // .claude ディレクトリは各プロジェクトフォルダにバインドし、設定・履歴をプロジェクト単位で管理
-    "source=${localWorkspaceFolder}/.claude,target=/home/node/.claude,type=bind,consistency=cached"
+    "source=${localWorkspaceFolder}/.claude,target=/home/node/.claude,type=bind,consistency=cached",
+    // .claude.json はプロジェクトフォルダにバインド（設定・履歴をプロジェクト単位で管理）
+    "source=${localWorkspaceFolder}/.claude.json,target=/home/node/.claude.json,type=bind,consistency=cached",
   ],
   "remoteEnv": {
     "NODE_OPTIONS": "--max-old-space-size=4096",

@@ -14,7 +14,7 @@ param(
     [string]$ProjectPath = "",
 
     [Parameter(HelpMessage="共通 .devcontainer のパス（省略時はこのスクリプトと同じディレクトリ）")]
-    [string]$DevcontainerConfig = ""
+    [string]$DevcontainerConfig = "",
 
     [Parameter(HelpMessage="イメージを強制的に再ビルドする")]
     [switch]$Rebuild
