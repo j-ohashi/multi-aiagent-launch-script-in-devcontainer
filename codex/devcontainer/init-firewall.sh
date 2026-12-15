@@ -48,26 +48,7 @@ iptables -A OUTPUT -p tcp --dport 22 -j ACCEPT
 # NTP (optional: 時刻同期が必要なら)
 iptables -A OUTPUT -p udp --dport 123 -j ACCEPT
 
-# --------------------------------------------------
-# Inbound rules
-# --------------------------------------------------
-
-# 必要ならローカル開発用ポートをここで開ける
-# 例:
-# iptables -A INPUT -p tcp --dport 3000 -j ACCEPT
-# iptables -A INPUT -p tcp --dport 8000 -j ACCEPT
-# iptables -A INPUT -p tcp --dport 8080 -j ACCEPT
-
-# localhost callback を使うツール向けに必要なら有効化
-# 今回 Codex は device auth を使う前提なので通常不要
-# iptables -A INPUT -p tcp --dport 1455 -j ACCEPT
-
-# --------------------------------------------------
-# Logging (optional)
-# --------------------------------------------------
-# Drop される通信を見たいときだけ有効化
-# iptables -A INPUT  -j LOG --log-prefix "iptables-input-drop: "  --log-level 4
-# iptables -A OUTPUT -j LOG --log-prefix "iptables-output-drop: " --log-level 4
+# 開発用の受信ポートやドロップログが必要な場合は、ここにルールを追加する。
 
 echo "=== Firewall setup complete ==="
 iptables -S

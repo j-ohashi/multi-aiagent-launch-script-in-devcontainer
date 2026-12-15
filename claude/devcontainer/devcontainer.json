@@ -1,0 +1,59 @@
+{
+  "name": "${localEnv:PROJECT_NAME} ${localEnv:AGENT_FULL_NAME} Sandbox",
+  "image": "${localEnv:DEVCONTAINER_IMAGE}",
+  "runArgs": [
+    "--cap-add=NET_ADMIN",
+    "--cap-add=NET_RAW"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "eamodio.gitlens"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        "terminal.integrated.defaultProfile.linux": "zsh",
+        "terminal.integrated.profiles.linux": {
+          "bash": {
+            "path": "bash",
+            "icon": "terminal-bash"
+          },
+          "zsh": {
+            "path": "zsh"
+          }
+        }
+      }
+    }
+  },
+  "remoteUser": "${localEnv:EXEC_USERNAME}",
+  "mounts": [
+    // bashhistory はプロジェクト間で混ざらないよう devcontainerId ベースで分離
+    "source=${localEnv:AGENT_NAME}-history-${devcontainerId},target=/commandhistory,type=volume",
+    // プロジェクトフォルダ内にバインドするagentの設定ディレクトリ（設定・履歴格納ディレクトリ）
+    "source=${localEnv:AGENT_PROJECT_SETTING_BASE_DIR}\\${localEnv:AGENT_DIR},target=/home/${localEnv:EXEC_USERNAME}/${localEnv:CONTAINER_AGENT_DIR},type=bind,consistency=cached",
+    // プロジェクトごとの設定ファイル(主にjsonファイル)はプロジェクトフォルダにバインド（認証情報や設定関連情報のファイル）
+    "source=${localEnv:AGENT_PROJECT_SETTING_BASE_DIR}\\${localEnv:AGENT_PROJECT_SETTING_FILE},target=/home/${localEnv:EXEC_USERNAME}/${localEnv:AGENT_PROJECT_SETTING_FILE},type=bind,consistency=cached",
+    // hook, agent等のディレクトリをコンテナ内 /scripts に読み取り専用でマウント
+    "source=${localEnv:AGENT_SCRIPT_DIR}\\hooks,target=/scripts/hooks,type=bind,readonly=true",
+    "source=${localEnv:AGENT_SCRIPT_DIR}\\agents,target=/scripts/agents,type=bind,readonly=true"
+  ],
+  "remoteEnv": {
+    "NODE_OPTIONS": "--max-old-space-size=4096",
+    "CLAUDE_CONFIG_DIR": "/home/${localEnv:EXEC_USERNAME}/${localEnv:CONTAINER_AGENT_DIR}",
+    "POWERLEVEL9K_DISABLE_GITSTATUS": "true"
+  },
+  "containerEnv": {
+    "EXEC_USERNAME": "${localEnv:EXEC_USERNAME}",
+    "CONTAINER_AGENT_DIR": "${localEnv:CONTAINER_AGENT_DIR}",
+    "TZ": "${localEnv:TZ}"
+  },
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+  "postCreateCommand": "sudo /usr/local/bin/${localEnv:FW_SCRIPT_NAME} && /usr/local/bin/post-create-command.sh"
+}
